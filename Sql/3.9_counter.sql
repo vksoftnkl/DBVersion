@@ -1,0 +1,17 @@
+--add table 586
+--add columns in master qtywise rates table
+	--disc perc
+	--disc qty
+	--fmaster qty wise rate function
+	
+--add menus 222, 223, 224, 225
+--add table 587
+--add function app_utils.fx_meat_average_loss
+--add table dairy.mts_daily_avg_loss
+--add acc voucher types 49, 50
+--add function app_utils.fx_meat_shop_inward
+--add table 588
+--nedd to tc of from n to godon for meat shop inward
+--add func app_utils.fx_meat_shop_inward
+--add func app_utils.fx_meat_meat_inward
+--add table 589

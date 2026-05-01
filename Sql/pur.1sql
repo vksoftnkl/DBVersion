@@ -1,0 +1,112 @@
+QMap<int, taxParameter> taxMapList;
+    for (int row = 0; row < ui->tWPurchase->rowCount(); ++row) {
+        if (taxMapList.values(ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt()).size() != 0) {
+            taxParameter param = taxMapList.value(ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt());
+            param.taxCode = ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt();
+            param.taxableAmt+= ui->tWPurchase->ItemData(row, tablepur.total_wot).toDouble();
+            param.sgstAmt+= ui->tWPurchase->ItemData(row, tablepur.sgst_amt).toDouble();
+            param.cgstAmt+= ui->tWPurchase->ItemData(row, tablepur.cgst_amt).toDouble();
+            param.igstAmt+= ui->tWPurchase->ItemData(row, tablepur.igst_amt).toDouble();
+            param.cessAmt+= ui->tWPurchase->ItemData(row, tablepur.cess_amt).toDouble();
+            taxMapList.remove(ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt());
+            taxMapList.insert(ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt(), param);
+        }
+        else {
+            taxParameter param;
+            param.taxCode = ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt();
+            param.taxableAmt= ui->tWPurchase->ItemData(row, tablepur.total_wot).toDouble();
+            param.sgstAmt = ui->tWPurchase->ItemData(row, tablepur.sgst_amt).toDouble();
+            param.cgstAmt = ui->tWPurchase->ItemData(row, tablepur.cgst_amt).toDouble();
+            param.igstAmt = ui->tWPurchase->ItemData(row, tablepur.igst_amt).toDouble();
+            param.cessAmt = ui->tWPurchase->ItemData(row, tablepur.cess_amt).toDouble();
+            taxMapList.insert(ui->tWPurchase->ItemData(row, tablepur.tax_code).toInt(), param);
+        }
+    }
+
+
+    for (int row = 0; row < ui->tableExpense->rowCount(); ++row) {
+        if (taxMapList.values(ui->tableExpense->ItemData(row, tblexp.taxCode).toInt()).size() != 0) {
+            taxParameter param = taxMapList.value(ui->tableExpense->ItemData(row, tblexp.taxCode).toInt());
+            param.taxCode = ui->tableExpense->ItemData(row, tblexp.taxCode).toInt();
+//            param.taxableAmt+= ui->tWPurchase->ItemData(row, tablepur.total_wot).toDouble();
+            param.sgstAmt+= ui->tableExpense->ItemData(row, tblexp.sgstAmt).toDouble();
+            param.cgstAmt+= ui->tableExpense->ItemData(row, tblexp.cgstAmt).toDouble();
+            param.igstAmt+= ui->tableExpense->ItemData(row, tblexp.igstAmt).toDouble();
+            param.cessAmt+= ui->tableExpense->ItemData(row, tblexp.cessAmt).toDouble();
+            taxMapList.remove(ui->tableExpense->ItemData(row, tblexp.taxCode).toInt());
+            taxMapList.insert(ui->tableExpense->ItemData(row, tblexp.taxCode).toInt(), param);
+        }
+        else {
+            taxParameter param;
+            param.taxCode = ui->tableExpense->ItemData(row, tblexp.taxCode).toInt();
+//            param.taxableAmt= ui->tableExpense->ItemData(row, tblexp.total_wot).toDouble();
+            param.sgstAmt = ui->tableExpense->ItemData(row, tblexp.sgstAmt).toDouble();
+            param.cgstAmt = ui->tableExpense->ItemData(row, tblexp.cgstAmt).toDouble();
+            param.igstAmt = ui->tableExpense->ItemData(row, tblexp.igstAmt).toDouble();
+            param.cessAmt = ui->tableExpense->ItemData(row, tblexp.cessAmt).toDouble();
+            taxMapList.insert(ui->tableExpense->ItemData(row, tblexp.taxCode).toInt(), param);
+        }
+    }
+
+    QMapIterator<int, taxParameter> i(taxMapList);
+    while (i.hasNext()) {
+        i.next();
+        taxParameter param = i.value();
+
+
+        try {
+            dbSource.DBConnectivity();
+            DataModel subModel;
+            subModel.oDBSource = &dbSource;
+            subModel.functionName = "public.fpurchase";
+            subModel.AddParameter(QMetaType::Int, ":iflag", 32);
+            subModel.AddParameter(QMetaType::Int, ":ivoucher_no", param.taxCode);
+
+            QSqlQuery dbreader = subModel.SelectSingleData();
+            if (dbreader.next()) {
+                if (purvariable.local_purchase) {
+                    voucherXML.append("<VoucherList>");
+                    voucherXML.append("<ledger_code>"    + dbreader.value("sgst_pur_lgr").toString() + "</ledger_code>");
+                    voucherXML.append("<voucher_crdr>"   + QString("Dr") + "</voucher_crdr>");
+                    voucherXML.append("<amount>"         + QString::number(param.taxableAmt, 'f', 2) + "</amount>");
+                    voucherXML.append("<opp_ledger_code>"+ QString::number(ui->cmbSupplier->getValue().toInt()) + "</opp_ledger_code>");
+                    voucherXML.append("</VoucherList>");
+                }
+                else {
+                    voucherXML.append("<VoucherList>");
+                    voucherXML.append("<ledger_code>"    + dbreader.value("igst_pur_lgr").toString() + "</ledger_code>");
+                    voucherXML.append("<voucher_crdr>"   + QString("Dr") + "</voucher_crdr>");
+                    voucherXML.append("<amount>"         + QString::number(param.taxableAmt, 'f', 2) + "</amount>");
+                    voucherXML.append("<opp_ledger_code>"+ QString::number(ui->cmbSupplier->getValue().toInt()) + "</opp_ledger_code>");
+                    voucherXML.append("</VoucherList>");
+                }
+
+                if (param.sgstAmt != 0) {
+                    voucherXML.append("<VoucherList>");
+                    voucherXML.append("<ledger_code>"    + dbreader.value("sgst_purtax_lgr").toString() + "</ledger_code>");
+                    voucherXML.append("<voucher_crdr>"   + QString("Dr") + "</voucher_crdr>");
+                    voucherXML.append("<amount>"         + QString::number(param.sgstAmt, 'f', 2) + "</amount>");
+                    voucherXML.append("<opp_ledger_code>"+ QString::number(ui->cmbSupplier->getValue().toInt()) + "</opp_ledger_code>");
+                    voucherXML.append("</VoucherList>");
+                }
+                if (param.cgstAmt != 0) {
+                    voucherXML.append("<VoucherList>");
+                    voucherXML.append("<ledger_code>"    + dbreader.value("cgst_purtax_lgr").toString() + "</ledger_code>");
+                    voucherXML.append("<voucher_crdr>"   + QString("Dr") + "</voucher_crdr>");
+                    voucherXML.append("<amount>"         + QString::number(param.cgstAmt, 'f', 2) + "</amount>");
+                    voucherXML.append("<opp_ledger_code>"+ QString::number(ui->cmbSupplier->getValue().toInt()) + "</opp_ledger_code>");
+                    voucherXML.append("</VoucherList>");
+                }
+                if (param.igstAmt != 0) {
+                    voucherXML.append("<VoucherList>");
+                    voucherXML.append("<ledger_code>"    + dbreader.value("igst_purtax_lgr").toString() + "</ledger_code>");
+                    voucherXML.append("<voucher_crdr>"   + QString("Dr") + "</voucher_crdr>");
+                    voucherXML.append("<amount>"         + QString::number(param.igstAmt, 'f', 2) + "</amount>");
+                    voucherXML.append("<opp_ledger_code>"+ QString::number(ui->cmbSupplier->getValue().toInt()) + "</opp_ledger_code>");
+                    voucherXML.append("</VoucherList>");
+                }
+            }
+        } catch (...) {
+        }
+        dbSource.Dispose();
+    }
